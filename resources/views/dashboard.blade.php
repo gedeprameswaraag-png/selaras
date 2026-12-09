@@ -1,47 +1,68 @@
+{{-- resources/views/dashboard.blade.php --}}
 @extends('layouts.app')
 
-@section('title', 'Dashboard')
-@section('page-title', 'Dashboard')
+@section('title', 'Beranda')
+@section('page-title', 'Beranda')
 
 @section('content')
 
-{{-- Gaya khusus halaman ini (memakai warna dari layout) --}}
+@php
+    $firstName = \Illuminate\Support\Str::before(auth()->user()->name, ' ');
+
+    $hour = now()->hour;
+    $greeting = ($hour >= 4 && $hour < 11) ? 'Selamat pagi'
+        : (($hour >= 11 && $hour < 18) ? 'Selamat siang' : 'Selamat malam');
+
+    $energyNow = $todayCheckin->energy_level ?? null;
+
+    $workloadOptions = [
+        'light' => 'Ringan',
+        'normal' => 'Normal',
+        'heavy' => 'Berat',
+    ];
+
+    $categoryLabels = [
+        'academic' => 'Akademik',
+        'organization' => 'Organisasi',
+        'personal' => 'Pribadi',
+        'rest' => 'Istirahat',
+        'other' => 'Lainnya',
+    ];
+
+    $recommendationIcons = [
+        'recovery' => 'heart',
+        'workload' => 'chart-bar',
+        'deadline' => 'clock',
+    ];
+@endphp
+
+{{-- Gaya khusus halaman ini --}}
 <style>
-    .mc-card {
-        background: #fff;
-        border: 1px solid var(--mc-line);
-        border-radius: 1.25rem;
+    /* Titik skala energi */
+    .mc-dots {
+        display: flex;
+        gap: .375rem;
     }
 
-    .mc-muted {
-        color: var(--mc-muted);
+    .mc-dots span {
+        width: .625rem;
+        height: .625rem;
+        border-radius: 9999px;
+        background: var(--mc-line-strong);
     }
 
-    .mc-faint {
-        color: #8CA097;
+    .mc-dots span.is-on {
+        background: var(--mc-primary);
     }
 
-    .mc-link-soft {
-        color: var(--mc-primary);
-        font-weight: 600;
+    /* Garis waktu agenda */
+    .mc-agenda>a:last-child .mc-line {
+        display: none;
     }
 
-    .mc-link-soft:hover {
-        text-decoration: underline;
-    }
-
-    .mc-row {
-        transition: background .2s;
-    }
-
-    .mc-row:hover {
-        background: #F5F9F6;
-    }
-
-    /* Timeline */
     .mc-dot-task {
         background: var(--mc-sun);
-        box-shadow: 0 0 0 4px #FDF3DE;
+        box-shadow: 0 0 0 4px var(--mc-sun-soft);
     }
 
     .mc-dot-sch {
@@ -50,8 +71,8 @@
     }
 
     .mc-badge-task {
-        background: #FDF3DE;
-        color: #8A5A0B;
+        background: var(--mc-sun-soft);
+        color: var(--mc-sun-ink);
     }
 
     .mc-badge-sch {
@@ -59,587 +80,425 @@
         color: var(--mc-primary);
     }
 
-    /* Form */
-    .mc-input {
-        width: 100%;
-        border: 1px solid #C9D6CF;
-        border-radius: .875rem;
-        padding: .75rem .9rem;
-        background: #fff;
-        color: var(--mc-ink);
-        font-size: 1rem;
-        min-height: 2.75rem;
-    }
-
-    .mc-input:focus {
-        outline: none;
-        border-color: var(--mc-primary);
-        box-shadow: 0 0 0 3px var(--mc-soft);
-    }
-
-    .mc-label {
-        display: block;
-        font-size: .875rem;
-        font-weight: 600;
-        margin-bottom: .4rem;
-    }
-
-    .mc-btn {
-        display: inline-flex;
+    .mc-icon-bubble {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 9999px;
+        background: var(--mc-soft);
+        color: var(--mc-primary);
+        display: flex;
         align-items: center;
         justify-content: center;
-        min-height: 2.75rem;
-        padding: .6rem 1.1rem;
-        border-radius: .875rem;
-        font-size: .875rem;
-        font-weight: 600;
-        transition: background .2s, color .2s;
-    }
-
-    .mc-btn-primary {
-        background: var(--mc-ink);
-        color: #fff;
-    }
-
-    .mc-btn-primary:hover {
-        background: var(--mc-primary);
-    }
-
-    .mc-btn-ghost {
-        border: 1px solid #C9D6CF;
-        color: var(--mc-muted);
-        background: #fff;
-    }
-
-    .mc-btn-ghost:hover {
-        background: #F5F9F6;
-        color: var(--mc-ink);
-    }
-
-    .mc-btn:focus-visible,
-    .mc-row:focus-visible {
-        outline: 3px solid var(--mc-sun);
-        outline-offset: 2px;
+        flex-shrink: 0;
     }
 </style>
 
-<div class="space-y-6">
+<div class="space-y-8">
 
-    {{-- GREETING --}}
-    <div>
-        <h1 class="text-2xl sm:text-3xl font-semibold" style="color: var(--mc-ink);">
-            Halo, {{ auth()->user()->name }} 👋
+    {{-- SAPAAN --}}
+    <section>
+
+        <h1 class="text-3xl sm:text-4xl font-semibold leading-tight">
+            {{ $greeting }}, {{ $firstName }}
         </h1>
 
-        <p class="mc-muted mt-1">
-            {{ now()->translatedFormat('l, d F Y') }}
+        <p class="mc-muted mt-2 max-w-xl leading-relaxed">
+            Kerjakan satu hal kecil dulu. Tidak perlu sempurna, cukup berjalan pelan.
         </p>
-    </div>
+
+    </section>
 
 
-    {{-- SUMMARY --}}
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+    {{-- RINGKASAN --}}
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Ringkasan hari ini">
 
-        {{-- Workload (kartu paling menonjol) --}}
-        <div class="col-span-2 md:col-span-1 p-5 rounded-[1.25rem]"
-             style="background: var(--mc-ink); color: #fff;">
+        {{-- Beban hari ini (paling menonjol) --}}
+        <div class="mc-hero col-span-2 lg:col-span-1 p-5 sm:p-6">
 
             <p class="text-sm" style="color: var(--mc-side-text);">
-                Workload Hari Ini
+                Beban hari ini
             </p>
 
-            <h2 class="text-2xl sm:text-3xl font-semibold mt-2 break-words">
+            <h2 class="text-2xl sm:text-3xl font-semibold mt-3 break-words">
                 {{ $workloadStatus }}
             </h2>
 
         </div>
 
 
-        {{-- Task --}}
-        <div class="mc-card p-5">
+        {{-- Waktu tugas --}}
+        <div class="mc-card p-5 sm:p-6">
 
             <p class="text-sm mc-muted">
-                Waktu Task
+                Waktu tugas
             </p>
 
-            <h2 class="text-2xl sm:text-3xl font-semibold mt-2">
-                {{ round($todayWorkMinutes / 60, 1) }} jam
+            <h2 class="text-2xl sm:text-3xl font-semibold mt-3">
+                {{ round($todayWorkMinutes / 60, 1) }}
+                <span class="text-base mc-faint font-normal">jam</span>
             </h2>
 
         </div>
 
 
-        {{-- Schedule --}}
-        <div class="mc-card p-5">
+        {{-- Jadwal --}}
+        <div class="mc-card p-5 sm:p-6">
 
             <p class="text-sm mc-muted">
                 Jadwal
             </p>
 
-            <h2 class="text-2xl sm:text-3xl font-semibold mt-2">
+            <h2 class="text-2xl sm:text-3xl font-semibold mt-3">
                 {{ $todaySchedules->count() }}
-            </h2>
-
-            <p class="text-sm mc-muted">
-                aktivitas
-            </p>
-
-        </div>
-
-
-        {{-- Check-in --}}
-        <div class="mc-card p-5 col-span-2 md:col-span-1">
-
-            <p class="text-sm mc-muted">
-                Check-in
-            </p>
-
-            <h2 class="text-2xl sm:text-3xl font-semibold mt-2">
-
-                @if($todayCheckin)
-
-                    {{ $todayCheckin->energy_level }}/5
-
-                @else
-
-                    -
-
-                @endif
-
+                <span class="text-base mc-faint font-normal">aktivitas</span>
             </h2>
 
         </div>
 
-    </div>
+
+        {{-- Energi --}}
+        <div class="mc-card p-5 sm:p-6 col-span-2 lg:col-span-1">
+
+            <p class="text-sm mc-muted">
+                Energi hari ini
+            </p>
+
+            @if ($energyNow)
+
+                <h2 class="text-2xl sm:text-3xl font-semibold mt-3">
+                    {{ $energyNow }}
+                    <span class="text-base mc-faint font-normal">dari 5</span>
+                </h2>
+
+                <div class="mc-dots mt-3" aria-hidden="true">
+                    @for ($i = 1; $i <= 5; $i++)
+                        <span class="{{ $i <= $energyNow ? 'is-on' : '' }}"></span>
+                    @endfor
+                </div>
+
+            @else
+
+                <h2 class="text-xl font-semibold mt-3">
+                    Belum diisi
+                </h2>
+
+                <p class="text-xs mc-faint mt-2">
+                    Ceritakan kondisimu di bawah.
+                </p>
+
+            @endif
+
+        </div>
+
+    </section>
 
 
-    {{-- MAIN GRID --}}
+    {{-- UTAMA --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
 
         {{-- AGENDA HARI INI --}}
-        <div class="lg:col-span-2 mc-card p-4 sm:p-6">
+        <section class="lg:col-span-2 mc-card p-5 sm:p-7">
 
-            {{-- Header --}}
             <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-6">
 
                 <div>
 
-                    <h2 class="text-xl font-semibold">
-                        Agenda Hari Ini
+                    <h2 class="text-xl sm:text-2xl font-semibold">
+                        Agenda hari ini
                     </h2>
 
                     <p class="text-sm mc-muted mt-1">
-                        Jadwal dan task yang perlu kamu perhatikan hari ini.
+                        Jadwal dan tugas yang perlu kamu perhatikan.
                     </p>
 
                 </div>
 
-
-                <a
-                    href="{{ route('calendar') }}"
-                    class="text-sm mc-link-soft">
-
-                    Buka Calendar →
-
+                <a href="{{ route('calendar') }}" class="mc-link-soft">
+                    Buka kalender
+                    <x-icon name="arrow-right" size="w-4 h-4" />
                 </a>
 
             </div>
 
 
-            {{-- Timeline --}}
-            @forelse($todayAgenda as $agenda)
+            @if (count($todayAgenda) > 0)
 
-                <a
-                    href="{{ route('calendar') }}"
-                    class="group block">
+                <div class="mc-agenda">
 
-                    <div
-                        class="mc-row flex gap-3 sm:gap-4
-                               border-b border-slate-100
-                               py-4
-                               last:border-b-0
-                               -mx-2 px-2 sm:-mx-3 sm:px-3
-                               rounded-xl">
+                    @foreach ($todayAgenda as $agenda)
 
+                        <a href="{{ route('calendar') }}" class="group block">
 
-                        {{-- TIME --}}
-                        <div class="w-12 sm:w-20 shrink-0 text-right">
+                            <div class="mc-row flex gap-3 sm:gap-4 py-3 -mx-2 px-2 sm:-mx-3 sm:px-3 rounded-2xl">
 
-                            <p class="text-sm font-semibold">
+                                {{-- Waktu --}}
+                                <div class="w-12 sm:w-16 shrink-0 text-right">
 
-                                {{ $agenda['start']->format('H:i') }}
+                                    <p class="text-sm font-semibold">
+                                        {{ $agenda['start']->format('H:i') }}
+                                    </p>
 
-                            </p>
-
-                            <p class="text-xs mc-faint mt-1">
-
-                                {{ $agenda['end']->format('H:i') }}
-
-                            </p>
-
-                        </div>
-
-
-                        {{-- TIMELINE LINE --}}
-                        <div class="relative flex flex-col items-center pt-1">
-
-                            @if($agenda['type'] === 'task')
-
-                                <div class="mc-dot-task w-3 h-3 rounded-full">
-
-                                </div>
-
-                            @else
-
-                                <div class="mc-dot-sch w-3 h-3 rounded-full">
-
-                                </div>
-
-                            @endif
-
-                            <div
-                                class="w-px flex-1
-                                       mt-2"
-                                style="background: var(--mc-line);">
-                            </div>
-
-                        </div>
-
-
-                        {{-- CONTENT --}}
-                        <div class="flex-1 min-w-0">
-
-                            <div class="flex items-start justify-between gap-3">
-
-                                <div class="min-w-0">
-
-                                    <h3
-                                        class="font-semibold break-words
-                                               group-hover:text-[var(--mc-primary)]"
-                                        style="font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;">
-
-                                        @if($agenda['type'] === 'task')
-
-                                            📝 {{ $agenda['title'] }}
-
-                                        @else
-
-                                            {{ $agenda['title'] }}
-
-                                        @endif
-
-                                    </h3>
-
-
-                                    <p class="text-xs mc-muted mt-1">
-
-                                        @if($agenda['type'] === 'task')
-
-                                            Task · Deadline
-
-                                        @else
-
-                                            {{ match($agenda['category']) {
-                                                'academic' => 'Akademik',
-                                                'organization' => 'Organisasi',
-                                                'personal' => 'Pribadi',
-                                                'rest' => 'Istirahat',
-                                                'other' => 'Lainnya',
-                                                default => 'Lainnya'
-                                            } }}
-
-                                        @endif
-
+                                    <p class="text-xs mc-faint mt-1">
+                                        {{ $agenda['end']->format('H:i') }}
                                     </p>
 
                                 </div>
 
 
-                                {{-- Badge --}}
-                                @if($agenda['type'] === 'task')
+                                {{-- Garis waktu --}}
+                                <div class="relative flex flex-col items-center pt-1.5">
 
-                                    <span
-                                        class="mc-badge-task shrink-0
-                                               text-xs font-medium
-                                               px-2.5 py-1
-                                               rounded-full">
+                                    <div class="{{ $agenda['type'] === 'task' ? 'mc-dot-task' : 'mc-dot-sch' }} w-3 h-3 rounded-full"></div>
 
-                                        Task
+                                    <div class="mc-line w-px flex-1 mt-2" style="background: var(--mc-line);"></div>
 
-                                    </span>
-
-                                @else
-
-                                    <span
-                                        class="mc-badge-sch shrink-0
-                                               text-xs font-medium
-                                               px-2.5 py-1
-                                               rounded-full">
-
-                                        Jadwal
-
-                                    </span>
-
-                                @endif
-
-                            </div>
+                                </div>
 
 
-                            {{-- Description --}}
-                            @if($agenda['description'])
+                                {{-- Isi --}}
+                                <div class="flex-1 min-w-0 pb-3">
 
-                                <p
-                                    class="text-sm mc-muted
-                                           mt-2 line-clamp-1">
+                                    <div class="flex items-start justify-between gap-3">
 
-                                    {{ $agenda['description'] }}
+                                        <div class="min-w-0">
 
-                                </p>
+                                            <h3 class="mc-sans font-semibold break-words group-hover:text-[var(--mc-primary)] transition">
+                                                {{ $agenda['title'] }}
+                                            </h3>
 
-                            @endif
+                                            <p class="text-xs mc-muted mt-1">
+
+                                                @if ($agenda['type'] === 'task')
+                                                    Tugas dengan batas waktu
+                                                @else
+                                                    {{ $categoryLabels[$agenda['category']] ?? 'Lainnya' }}
+                                                @endif
+
+                                            </p>
+
+                                        </div>
+
+                                        <span class="{{ $agenda['type'] === 'task' ? 'mc-badge-task' : 'mc-badge-sch' }} mc-badge shrink-0">
+                                            {{ $agenda['type'] === 'task' ? 'Tugas' : 'Jadwal' }}
+                                        </span>
+
+                                    </div>
 
 
-                            {{-- Priority --}}
-                            @if($agenda['type'] === 'task')
+                                    @if ($agenda['description'])
 
-                                <p class="text-xs mc-faint mt-2">
-
-                                    Estimasi
-                                    {{ $agenda['start']->diffInMinutes($agenda['end']) }}
-                                    menit
-
-                                    @if($agenda['priority'] === 'high')
-
-                                        · Prioritas tinggi
-
-                                    @elseif($agenda['priority'] === 'medium')
-
-                                        · Prioritas sedang
+                                        <p class="text-sm mc-muted mt-2 line-clamp-1">
+                                            {{ $agenda['description'] }}
+                                        </p>
 
                                     @endif
 
-                                </p>
 
-                            @endif
+                                    @if ($agenda['type'] === 'task')
 
-                        </div>
+                                        <p class="text-xs mc-faint mt-2">
 
-                    </div>
+                                            Estimasi {{ $agenda['start']->diffInMinutes($agenda['end']) }} menit
 
-                </a>
+                                            @if ($agenda['priority'] === 'high')
+                                                dengan prioritas tinggi
+                                            @elseif ($agenda['priority'] === 'medium')
+                                                dengan prioritas sedang
+                                            @endif
 
-            @empty
+                                        </p>
 
-                {{-- EMPTY STATE --}}
-                <div
-                    class="rounded-2xl
-                           border border-dashed
-                           py-12 px-4
-                           text-center"
-                    style="border-color: #C9D6CF;">
+                                    @endif
 
-                    <div
-                        class="mx-auto mb-3
-                               w-12 h-12
-                               rounded-full
-                               flex items-center justify-center
-                               text-xl"
-                        style="background: var(--mc-soft);">
+                                </div>
 
-                        📅
+                            </div>
 
+                        </a>
+
+                    @endforeach
+
+                </div>
+
+            @else
+
+                <div class="mc-empty">
+
+                    <div class="mc-empty-icon">
+                        <x-icon name="calendar" size="w-6 h-6" />
                     </div>
 
                     <h3 class="font-semibold text-lg">
-                        Hari ini masih kosong
+                        Hari ini masih lapang
                     </h3>
 
                     <p class="text-sm mc-muted mt-1">
-                        Belum ada jadwal atau task yang perlu dikerjakan hari ini.
+                        Belum ada jadwal atau tugas. Nikmati ruang kosong ini.
                     </p>
 
-                    <a
-                        href="{{ route('calendar') }}"
-                        class="inline-block mt-4
-                               text-sm mc-link-soft">
-
-                        Atur jadwal →
-
+                    <a href="{{ route('calendar') }}" class="mc-link-soft mt-3">
+                        Atur jadwal
+                        <x-icon name="arrow-right" size="w-4 h-4" />
                     </a>
 
                 </div>
 
-            @endforelse
+            @endif
 
-        </div>
+        </section>
 
 
-        {{-- CHECK-IN --}}
-        <div class="mc-card p-4 sm:p-6 self-start">
+        {{-- CEK KONDISI --}}
+        <section class="mc-card p-5 sm:p-7 self-start">
 
-            <h2 class="text-xl font-semibold">
-                How are you today?
+            <h2 class="text-xl sm:text-2xl font-semibold">
+                Bagaimana kabarmu hari ini?
             </h2>
 
-            <p class="text-sm mc-muted mt-1 mb-5">
-                Check-in singkat untuk membantu sistem
-                menyesuaikan rekomendasi.
+            <p class="text-sm mc-muted mt-1 mb-6 leading-relaxed">
+                Jawabanmu hanya dipakai untuk menyesuaikan saran, bukan untuk dinilai.
             </p>
 
 
-            {{-- STATUS CHECK-IN --}}
-            @if($todayCheckin)
+            @if ($todayCheckin)
 
-                <div
-                    class="mb-5 rounded-xl
-                           px-4 py-3"
-                    style="background: var(--mc-soft);">
+                <div class="mb-6 rounded-2xl px-4 py-3 flex items-start gap-3" style="background: var(--mc-soft);">
 
-                    <p class="text-sm font-semibold" style="color: var(--mc-primary);">
-                        ✓ Kamu sudah mengisi check-in hari ini.
-                    </p>
+                    <span class="mt-0.5" style="color: var(--mc-primary);">
+                        <x-icon name="check" size="w-5 h-5" />
+                    </span>
 
-                    <p class="text-xs mt-1" style="color: var(--mc-primary);">
-                        Kamu masih bisa mengubah jawabanmu.
-                    </p>
+                    <div>
+
+                        <p class="text-sm font-semibold" style="color: var(--mc-primary-deep);">
+                            Kamu sudah mengisi hari ini.
+                        </p>
+
+                        <p class="text-xs mt-1" style="color: var(--mc-primary-deep);">
+                            Kamu masih bisa mengubah jawabanmu.
+                        </p>
+
+                    </div>
 
                 </div>
 
             @endif
 
 
-            <form
-                id="checkin-form"
-                action="{{ route('checkin.store') }}"
-                method="POST">
+            <form id="checkin-form" action="{{ route('checkin.store') }}" method="POST">
 
                 @csrf
 
 
-                {{-- ENERGY --}}
-                <label class="mc-label">
-                    Energy Level
-                </label>
+                {{-- ENERGI --}}
+                <fieldset class="mb-6">
 
-                <select
-                    name="energy_level"
-                    class="mc-input mb-4">
+                    <legend class="mc-label">
+                        Tingkat energi
+                    </legend>
 
-                    <option
-                        value="1"
-                        {{ old('energy_level', $todayCheckin->energy_level ?? '') == 1 ? 'selected' : '' }}>
-                        1 - Sangat rendah
-                    </option>
+                    <div class="grid grid-cols-5 gap-2">
 
-                    <option
-                        value="2"
-                        {{ old('energy_level', $todayCheckin->energy_level ?? '') == 2 ? 'selected' : '' }}>
-                        2 - Rendah
-                    </option>
+                        @for ($i = 1; $i <= 5; $i++)
 
-                    <option
-                        value="3"
-                        {{ old('energy_level', $todayCheckin->energy_level ?? '') == 3 ? 'selected' : '' }}>
-                        3 - Normal
-                    </option>
+                            <label class="mc-chip">
 
-                    <option
-                        value="4"
-                        {{ old('energy_level', $todayCheckin->energy_level ?? '') == 4 ? 'selected' : '' }}>
-                        4 - Baik
-                    </option>
+                                <input
+                                    type="radio"
+                                    name="energy_level"
+                                    value="{{ $i }}"
+                                    {{ (int) old('energy_level', $todayCheckin->energy_level ?? 3) === $i ? 'checked' : '' }}>
 
-                    <option
-                        value="5"
-                        {{ old('energy_level', $todayCheckin->energy_level ?? '') == 5 ? 'selected' : '' }}>
-                        5 - Sangat baik
-                    </option>
+                                <span>{{ $i }}</span>
 
-                </select>
+                            </label>
+
+                        @endfor
+
+                    </div>
+
+                    <div class="flex justify-between mt-2 text-xs mc-faint">
+                        <span>Sangat rendah</span>
+                        <span>Sangat baik</span>
+                    </div>
+
+                </fieldset>
 
 
-                {{-- WORKLOAD --}}
-                <label class="mc-label">
-                    Beban hari ini
-                </label>
+                {{-- BEBAN --}}
+                <fieldset class="mb-6">
 
-                <select
-                    name="workload_level"
-                    class="mc-input mb-4">
+                    <legend class="mc-label">
+                        Beban hari ini
+                    </legend>
 
-                    <option
-                        value="light"
-                        {{ old('workload_level', $todayCheckin->workload_level ?? '') === 'light' ? 'selected' : '' }}>
-                        Ringan
-                    </option>
+                    <div class="grid grid-cols-3 gap-2">
 
-                    <option
-                        value="normal"
-                        {{ old('workload_level', $todayCheckin->workload_level ?? '') === 'normal' ? 'selected' : '' }}>
-                        Normal
-                    </option>
+                        @foreach ($workloadOptions as $value => $label)
 
-                    <option
-                        value="heavy"
-                        {{ old('workload_level', $todayCheckin->workload_level ?? '') === 'heavy' ? 'selected' : '' }}>
-                        Berat
-                    </option>
+                            <label class="mc-chip">
 
-                </select>
+                                <input
+                                    type="radio"
+                                    name="workload_level"
+                                    value="{{ $value }}"
+                                    {{ old('workload_level', $todayCheckin->workload_level ?? 'normal') === $value ? 'checked' : '' }}>
+
+                                <span>{{ $label }}</span>
+
+                            </label>
+
+                        @endforeach
+
+                    </div>
+
+                </fieldset>
 
 
-                {{-- NOTE --}}
-                <label class="mc-label">
+                {{-- CATATAN --}}
+                <label class="mc-label" for="checkin-note">
                     Catatan
                 </label>
 
                 <textarea
+                    id="checkin-note"
                     name="note"
                     rows="3"
-                    class="mc-input mb-4"
-                    placeholder="Opsional...">{{ old('note', $todayCheckin->note ?? '') }}</textarea>
+                    class="mc-input mb-5"
+                    placeholder="Tulis apa yang kamu rasakan, jika mau.">{{ old('note', $todayCheckin->note ?? '') }}</textarea>
 
 
-                <button
-                    type="submit"
-                    class="mc-btn mc-btn-primary w-full">
+                <button type="submit" class="mc-btn mc-btn-primary w-full">
 
-                    @if($todayCheckin)
-
-                        Ubah Check-in
-
+                    @if ($todayCheckin)
+                        Ubah jawaban
                     @else
-
-                        Simpan Check-in
-
+                        Simpan
                     @endif
 
                 </button>
 
             </form>
 
-        </div>
+        </section>
 
     </div>
 
 
-    {{-- ========================================================= --}}
     {{-- REKOMENDASI --}}
-    {{-- ========================================================= --}}
+    @if ($recommendations->count() > 0)
 
-    @if($recommendations->count() > 0)
-
-        <div class="mc-card p-4 sm:p-6">
+        <section class="mc-card p-5 sm:p-7">
 
             <div class="mb-5">
 
-                <h2 class="text-xl font-semibold">
-                    Rekomendasi Hari Ini
+                <h2 class="text-xl sm:text-2xl font-semibold">
+                    Saran untuk hari ini
                 </h2>
 
                 <p class="text-sm mc-muted mt-1">
-                    Saran berdasarkan jadwal, task, dan check-in kamu.
+                    Disusun dari jadwal, tugas, dan kondisimu. Ambil yang terasa cocok.
                 </p>
 
             </div>
@@ -647,69 +506,34 @@
 
             <div class="space-y-3">
 
-                @foreach($recommendations as $recommendation)
+                @foreach ($recommendations as $recommendation)
 
-                    <div
-                        class="mc-row rounded-2xl
-                               border
-                               p-4"
-                        style="border-color: var(--mc-line);">
+                    <div class="mc-row rounded-2xl border p-4 sm:p-5" style="border-color: var(--mc-line);">
 
                         <div class="flex items-start gap-3 sm:gap-4">
 
-                            {{-- ICON --}}
-                            <div
-                                class="w-10 h-10
-                                       shrink-0
-                                       rounded-full
-                                       flex items-center justify-center
-                                       text-lg"
-                                style="background: var(--mc-soft);">
-
-                                @if($recommendation->type === 'recovery')
-
-                                    🌿
-
-                                @elseif($recommendation->type === 'workload')
-
-                                    ⚠️
-
-                                @elseif($recommendation->type === 'deadline')
-
-                                    📝
-
-                                @else
-
-                                    💡
-
-                                @endif
-
+                            <div class="mc-icon-bubble">
+                                <x-icon :name="$recommendationIcons[$recommendation->type] ?? 'bulb'" size="w-5 h-5" />
                             </div>
 
 
-                            {{-- CONTENT --}}
                             <div class="flex-1 min-w-0">
 
-                                <h3 class="font-semibold break-words"
-                                    style="font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;">
+                                <h3 class="mc-sans font-semibold break-words">
                                     {{ $recommendation->title }}
                                 </h3>
 
-                                <p class="text-sm mt-1 leading-6" style="color: #3F5A54;">
+                                <p class="text-sm mt-1 leading-6 mc-muted">
                                     {{ $recommendation->message }}
                                 </p>
 
 
-                                @if($recommendation->type === 'recovery')
+                                @if ($recommendation->type === 'recovery')
 
-                                    <div
-                                        class="mt-3
-                                               rounded-xl
-                                               px-3 py-2"
-                                        style="background: var(--mc-soft);">
+                                    <div class="mt-3 rounded-xl px-3 py-2.5" style="background: var(--mc-soft);">
 
-                                        <p class="text-xs" style="color: var(--mc-primary);">
-                                            🌱 Prioritaskan waktu istirahat sebelum melanjutkan aktivitas berikutnya.
+                                        <p class="text-xs leading-relaxed" style="color: var(--mc-primary-deep);">
+                                            Beri dirimu waktu istirahat sebelum melanjutkan aktivitas berikutnya.
                                         </p>
 
                                     </div>
@@ -717,38 +541,25 @@
                                 @endif
 
 
-                                {{-- ACTION --}}
                                 <div class="flex flex-wrap gap-2 mt-4">
 
-                                    <form
-                                        method="POST"
-                                        action="{{ route('recommendations.accept', $recommendation) }}">
+                                    <form method="POST" action="{{ route('recommendations.accept', $recommendation) }}">
 
                                         @csrf
 
-                                        <button
-                                            type="submit"
-                                            class="mc-btn mc-btn-primary">
-
+                                        <button type="submit" class="mc-btn mc-btn-sm mc-btn-primary">
                                             Mengerti
-
                                         </button>
 
                                     </form>
 
 
-                                    <form
-                                        method="POST"
-                                        action="{{ route('recommendations.reject', $recommendation) }}">
+                                    <form method="POST" action="{{ route('recommendations.reject', $recommendation) }}">
 
                                         @csrf
 
-                                        <button
-                                            type="submit"
-                                            class="mc-btn mc-btn-ghost">
-
+                                        <button type="submit" class="mc-btn mc-btn-sm mc-btn-ghost">
                                             Abaikan
-
                                         </button>
 
                                     </form>
@@ -765,35 +576,31 @@
 
             </div>
 
-        </div>
+        </section>
 
     @endif
 
 
-    {{-- UPCOMING TASK --}}
-    <div class="mc-card p-4 sm:p-6">
+    {{-- TENGGAT TERDEKAT --}}
+    <section class="mc-card p-5 sm:p-7">
 
         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-5">
 
             <div class="max-w-xl">
 
-                <h2 class="text-xl font-semibold">
-                    Deadline Terdekat
+                <h2 class="text-xl sm:text-2xl font-semibold">
+                    Tenggat terdekat
                 </h2>
 
                 <p class="text-sm mc-muted mt-1">
-                    Jangan hanya melihat deadline.
-                    Perhatikan juga estimasi waktu pengerjaan.
+                    Selain tanggalnya, lihat juga berapa lama waktu yang kamu butuhkan.
                 </p>
 
             </div>
 
-            <a
-                href="{{ route('tasks.index') }}"
-                class="text-sm mc-link-soft">
-
-                Kelola Task
-
+            <a href="{{ route('tasks.index') }}" class="mc-link-soft">
+                Kelola tugas
+                <x-icon name="arrow-right" size="w-4 h-4" />
             </a>
 
         </div>
@@ -801,28 +608,21 @@
 
         <div class="space-y-3">
 
-            @forelse($upcomingTasks as $task)
+            @forelse ($upcomingTasks as $task)
 
                 <a
                     href="{{ route('tasks.show', $task) }}"
-                    class="mc-row flex items-center
-                           justify-between gap-4
-                           border
-                           rounded-2xl p-4"
+                    class="mc-row flex items-center justify-between gap-4 border rounded-2xl p-4 sm:p-5"
                     style="border-color: var(--mc-line);">
 
                     <div class="min-w-0">
 
-                        <h3 class="font-semibold break-words"
-                            style="font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;">
+                        <h3 class="mc-sans font-semibold break-words">
                             {{ $task->title }}
                         </h3>
 
-                        <p class="text-sm mc-muted">
-
-                            Deadline:
-                            {{ $task->deadline->format('d M Y H:i') }}
-
+                        <p class="text-sm mc-muted mt-1">
+                            Batas waktu {{ $task->deadline->translatedFormat('d M Y, H:i') }}
                         </p>
 
                     </div>
@@ -831,12 +631,11 @@
                     <div class="text-right shrink-0">
 
                         <p class="font-semibold">
-                            {{ round($task->estimated_duration / 60, 1) }}
-                            jam
+                            {{ round($task->estimated_duration / 60, 1) }} jam
                         </p>
 
                         <p class="text-xs mc-muted">
-                            estimasi pengerjaan
+                            estimasi
                         </p>
 
                     </div>
@@ -845,130 +644,110 @@
 
             @empty
 
-                <p class="mc-muted">
-                    Tidak ada deadline terdekat.
-                </p>
+                <div class="mc-empty">
+
+                    <div class="mc-empty-icon">
+                        <x-icon name="check" size="w-6 h-6" />
+                    </div>
+
+                    <p class="text-sm mc-muted">
+                        Tidak ada tenggat dalam waktu dekat.
+                    </p>
+
+                </div>
 
             @endforelse
 
         </div>
 
-    </div>
+    </section>
 
 </div>
 
 
-{{-- CHECK-IN CONFIRMATION MODAL --}}
-@if($todayCheckin)
+{{-- KONFIRMASI UBAH JAWABAN --}}
+@if ($todayCheckin)
 
-<div
-    id="checkin-modal"
-    class="hidden fixed inset-0 z-[200]
-           items-center justify-center
-           px-4"
-    style="background: rgba(22,48,43,.55);">
+    <div id="checkin-modal" class="mc-modal" role="dialog" aria-modal="true" aria-labelledby="checkin-modal-title">
 
-    <div
-        class="w-full max-w-md
-               rounded-3xl bg-white
-               shadow-xl p-6">
+        <div class="mc-sheet p-6 sm:p-7">
 
-        <div
-            class="w-12 h-12
-                   rounded-full
-                   flex items-center justify-center
-                   text-xl mb-4"
-            style="background: #FDF3DE; color: #8A5A0B;">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center mb-4"
+                 style="background: var(--mc-sun-soft); color: var(--mc-sun-ink);">
+                <x-icon name="info" size="w-6 h-6" />
+            </div>
 
-            ?
+            <h2 id="checkin-modal-title" class="text-xl font-semibold">
+                Kamu sudah mengisi hari ini
+            </h2>
 
-        </div>
+            <p class="text-sm mc-muted mt-2 leading-relaxed">
+                Mau mengganti jawabanmu dengan yang baru?
+            </p>
 
-        <h2 class="text-xl font-semibold">
-            Check-in hari ini sudah diisi
-        </h2>
+            <div class="flex gap-3 mt-6">
 
-        <p class="text-sm mc-muted mt-2 leading-relaxed">
-            Kamu sudah mengisi kondisi kamu hari ini.
-            Apakah kamu ingin mengubah jawaban tersebut?
-        </p>
+                <button type="button" id="cancel-checkin" class="mc-btn mc-btn-ghost flex-1">
+                    Batal
+                </button>
 
-        <div class="flex gap-3 mt-6">
+                <button type="button" id="confirm-checkin" class="mc-btn mc-btn-primary flex-1">
+                    Ya, ubah
+                </button>
 
-            <button
-                type="button"
-                id="cancel-checkin"
-                class="mc-btn mc-btn-ghost flex-1">
-
-                Batal
-
-            </button>
-
-            <button
-                type="button"
-                id="confirm-checkin"
-                class="mc-btn mc-btn-primary flex-1">
-
-                Ya, Ubah
-
-            </button>
+            </div>
 
         </div>
 
     </div>
 
-</div>
 
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
 
-<script>
+            var form = document.getElementById('checkin-form');
+            var modal = document.getElementById('checkin-modal');
+            var cancelButton = document.getElementById('cancel-checkin');
+            var confirmButton = document.getElementById('confirm-checkin');
 
-    document.addEventListener('DOMContentLoaded', function () {
+            if (!form || !modal) {
+                return;
+            }
 
-        const form =
-            document.getElementById('checkin-form');
+            function openModal() {
+                modal.classList.add('is-open');
+                confirmButton.focus();
+            }
 
-        const modal =
-            document.getElementById('checkin-modal');
+            function closeModal() {
+                modal.classList.remove('is-open');
+            }
 
-        const cancelButton =
-            document.getElementById('cancel-checkin');
+            form.addEventListener('submit', function(event) {
+                event.preventDefault();
+                openModal();
+            });
 
-        const confirmButton =
-            document.getElementById('confirm-checkin');
+            cancelButton.addEventListener('click', closeModal);
 
+            confirmButton.addEventListener('click', function() {
+                form.submit();
+            });
 
-        if (!form || !modal) {
-            return;
-        }
+            modal.addEventListener('click', function(event) {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
 
-
-        form.addEventListener('submit', function (event) {
-
-            event.preventDefault();
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-        });
-
-
-        cancelButton.addEventListener('click', function () {
-
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-
-        });
-
-
-        confirmButton.addEventListener('click', function () {
-
-            form.submit();
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    closeModal();
+                }
+            });
 
         });
-
-    });
-
-</script>
+    </script>
 
 @endif
 

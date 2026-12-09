@@ -1,100 +1,211 @@
-<nav x-data="{ open: false }" class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200" />
-                    </a>
+
+{{-- resources/views/layouts/navigation.blade.php --}}
+
+@php
+    $navLinks = [
+        ['dashboard', 'dashboard', 'Beranda'],
+        ['calendar', 'calendar*', 'Kalender'],
+        ['tasks.index', 'tasks.*', 'Tugas'],
+        ['insights', 'insights', 'Insight'],
+        ['settings', 'settings', 'Pengaturan'],
+    ];
+@endphp
+
+<nav x-data="{ open: false }"
+     class="border-b border-[var(--mc-line)] bg-[var(--mc-bg)]">
+
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+        <div class="flex h-16 items-center justify-between">
+
+            <div class="flex items-center gap-8">
+
+                {{-- Logo --}}
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--mc-sun)] text-[var(--mc-deep)]">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             viewBox="0 0 24 24"
+                             class="h-5 w-5"
+                             aria-hidden="true">
+                            <path fill="currentColor"
+                                  d="M20 4C11 4 5 8.5 5 15.5c0 1.1.2 2 .6 2.9C6.6 14.2 9.6 10.6 14 8.5 10.8 11 8.4 14.4 7.6 19.3c.9.4 1.9.6 2.9.6C17 19.9 20 13 20 4z" />
+                        </svg>
+                    </span>
+
+                    <span class="text-lg font-semibold text-[var(--mc-ink)]"
+                          style="font-family: 'Fraunces', Georgia, serif;">
+                        Selaras
+                    </span>
+                </a>
+
+                {{-- Navigasi Desktop --}}
+                <div class="hidden items-center gap-1 sm:flex">
+
+                    @foreach ($navLinks as [$route, $match, $label])
+
+                        <a href="{{ route($route) }}"
+                           @if (request()->routeIs($match)) aria-current="page" @endif
+                           class="rounded-full px-4 py-2 text-sm font-medium transition
+                                  {{ request()->routeIs($match)
+                                      ? 'bg-[var(--mc-soft)] text-[var(--mc-primary)]'
+                                      : 'text-[var(--mc-muted)] hover:bg-[var(--mc-surface)] hover:text-[var(--mc-ink)]' }}">
+
+                            {{ $label }}
+
+                        </a>
+
+                    @endforeach
+
                 </div>
 
-                <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
-                </div>
             </div>
 
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
+            {{-- Menu Pengguna Desktop --}}
+            <div class="hidden sm:flex sm:items-center">
 
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
+                <x-dropdown align="right" width="48">
+
+                    <x-slot name="trigger">
+
+                        <button class="inline-flex items-center gap-2 rounded-full border border-[var(--mc-line)] bg-[var(--mc-surface)] py-1.5 pl-1.5 pr-3 text-sm font-medium text-[var(--mc-ink)] transition hover:bg-[var(--mc-surface-2)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--mc-sun)]/40">
+
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--mc-accent)] text-sm font-semibold text-white">
+                                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                            </span>
+
+                            <span class="max-w-[10rem] truncate">
+                                {{ Auth::user()->name }}
+                            </span>
+
+                            <svg class="h-4 w-4 fill-current text-[var(--mc-muted)]"
+                                 xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 20 20"
+                                 aria-hidden="true">
+                                <path fill-rule="evenodd"
+                                      d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                                      clip-rule="evenodd" />
+                            </svg>
+
                         </button>
+
                     </x-slot>
 
                     <x-slot name="content">
+
                         <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
+                            Profil
                         </x-dropdown-link>
 
-                        <!-- Authentication -->
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
 
                             <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
+                                onclick="event.preventDefault(); this.closest('form').submit();">
+                                Keluar
                             </x-dropdown-link>
                         </form>
+
                     </x-slot>
+
                 </x-dropdown>
+
             </div>
 
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-900 focus:text-gray-500 dark:focus:text-gray-400 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            {{-- Tombol Menu Mobile --}}
+            <div class="-mr-2 flex items-center sm:hidden">
+
+                <button @click="open = !open"
+                        class="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--mc-muted)] transition hover:bg-[var(--mc-surface)] focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--mc-sun)]/40"
+                        :aria-label="open ? 'Tutup menu' : 'Buka menu'"
+                        :aria-expanded="open.toString()">
+
+                    <svg class="h-6 w-6"
+                         stroke="currentColor"
+                         fill="none"
+                         viewBox="0 0 24 24"
+                         stroke-width="1.8"
+                         aria-hidden="true">
+
+                        <path :class="{ 'hidden': open, 'inline-flex': !open }"
+                              class="inline-flex"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M4 7h16M4 12h16M4 17h10" />
+
+                        <path :class="{ 'hidden': !open, 'inline-flex': open }"
+                              class="hidden"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M6 18L18 6M6 6l12 12" />
+
                     </svg>
+
                 </button>
+
             </div>
+
         </div>
+
     </div>
 
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
+    {{-- Menu Mobile --}}
+    <div :class="{ 'block': open, 'hidden': !open }"
+         class="hidden border-t border-[var(--mc-line)] bg-[var(--mc-surface)] sm:hidden">
+
+        <div class="space-y-1 px-4 py-3">
+
+            @foreach ($navLinks as [$route, $match, $label])
+
+                <a href="{{ route($route) }}"
+                   @if (request()->routeIs($match)) aria-current="page" @endif
+                   class="block rounded-2xl px-4 py-3 text-sm font-medium transition
+                          {{ request()->routeIs($match)
+                              ? 'bg-[var(--mc-soft)] text-[var(--mc-primary)]'
+                              : 'text-[var(--mc-muted)] hover:bg-[var(--mc-surface-2)] hover:text-[var(--mc-ink)]' }}">
+
+                    {{ $label }}
+
+                </a>
+
+            @endforeach
+
         </div>
 
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200 dark:border-gray-600">
+        <div class="border-t border-[var(--mc-line)] px-4 py-4">
+
             <div class="px-4">
-                <div class="font-medium text-base text-gray-800 dark:text-gray-200">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
+
+                <p class="text-base font-semibold text-[var(--mc-ink)]">
+                    {{ Auth::user()->name }}
+                </p>
+
+                <p class="text-sm text-[var(--mc-muted)]">
+                    {{ Auth::user()->email }}
+                </p>
+
             </div>
 
             <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
 
-                <!-- Authentication -->
+                <a href="{{ route('profile.edit') }}"
+                   class="block rounded-2xl px-4 py-3 text-sm font-medium text-[var(--mc-muted)] transition hover:bg-[var(--mc-surface-2)] hover:text-[var(--mc-ink)]">
+                    Profil
+                </a>
+
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
 
-                    <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
+                    <button type="submit"
+                            class="block w-full rounded-2xl px-4 py-3 text-left text-sm font-medium text-[var(--mc-muted)] transition hover:bg-[var(--mc-surface-2)] hover:text-[var(--mc-ink)]">
+                        Keluar
+                    </button>
+
                 </form>
+
             </div>
+
         </div>
+
     </div>
+
 </nav>
